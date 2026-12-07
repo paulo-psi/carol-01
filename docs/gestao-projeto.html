@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor Kanban do Projeto</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --line: rgba(15,23,42,0.09); --blue: #0071e3; --green: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 22px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-size: 1.2rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 9px; font-weight: 600; cursor: pointer; min-height: 40px; }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .progress { padding: 12px 22px; font-size: 0.9rem; color: var(--muted); }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0 22px 32px; max-width: 1280px; margin: 0 auto; }
+  .col { background: #eef1f5; border-radius: 14px; padding: 14px; min-height: 360px; }
+  .col h2 { margin: 0 0 12px; font-size: 0.95rem; display: flex; justify-content: space-between; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .card-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; }
+  .card-meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  @media (max-width: 820px) { .board { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="projTitle">Gestor Kanban do Projeto</h1>
+    <div id="progressText" class="progress" style="padding:2px 0 0;">Etapa 0 de 0 concluída</div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="addCard()">+ Nova Tarefa</button>
+    <button class="btn" onclick="importJson()">Importar kanban.json</button>
+    <button class="btn" onclick="exportJson()">Salvar kanban.json</button>
+    <button class="btn primary" onclick="copyBrief()">Enviar ao Antigravity</button>
+  </div>
+</header>
+<input type="file" id="fileInput" accept=".json" style="display:none" onchange="handleImport(event)">
+<div class="board" id="board"></div>
+<script>
+const COLS = [{id:"todo", name:"A Fazer"}, {id:"doing", name:"Em Andamento"}, {id:"done", name:"Concluído"}];
+const EMBEDDED_KANBAN = {"version": "1.0.0", "project": "Carol_01", "updated_at": "2026-12-07 14:00", "cards": [{"id": "PLAN-9", "title": "**Tarefa 1.1:** Inicializar estrutura física de subprojeto sob o Hub `Sites/` (`Sites/Carol_01`)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-10", "title": "**Tarefa 1.2:** Configurar governança proporcional V4.9 (`AGENTS.md`, `brief.md`, `plan.md`, `log.md`, `ADR 0001`, `.gitignore`, `CHANGELOG.md`)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-11", "title": "**Tarefa 1.3:** Inicializar repositório Git local e registrar no seletor de projetos do Antigravity 2.0", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-16", "title": "**Tarefa 2.1:** Baixar e organizar os slides (`apresentacao_carol.pptx` e `.pdf`) e os áudios (`cura.mp4` e `cura 1.mp4`)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-17", "title": "**Tarefa 2.2:** Renderizar os 18 slides em alta resolução e extrair as 20 imagens originais em `assets/slides/`", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-18", "title": "**Tarefa 2.3:** Transcrição completa dos 190 minutos de aula via Whisper (`cura.txt` e `cura_1.txt`) em `docs/analise/transcricoes/` (protegidas no `.gitignore`)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-19", "title": "**Tarefa 2.4:** Mapeamento integral da voz da Carol, analogias reais (tangerina, disco de algodão, macacão, biotensegridade), dicas práticas e laboratório de torção", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-20", "title": "**Tarefa 2.5:** Auditoria visual do registro duplo (Daylight Sanctuary + Aquarelas Botânicas) e cálculo de contraste WCAG AA/AAA", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-21", "title": "**Tarefa 2.6:** Publicação do documento canônico [`docs/design_system_carol.md`](./docs/design_system_carol.md) v2.0", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-22", "title": "**Tarefa 2.7:** Apresentação da Arquitetura v2.0 ao usuário e alinhamento do *Understanding Lock*", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-27", "title": "**Tarefa 3.1:** Criar a estrutura semântica HTML5 ([`index.html`](../index.html) e [`src/index.html`](../src/index.html)) com as 8 seções narrativas de encantamento", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-28", "title": "**Tarefa 3.2:** Organizar a pasta `assets/img/` com os 11 ativos visuais oficiais selecionados e renomeados", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-29", "title": "**Tarefa 3.3:** Estruturar `assets/css/styles.css` com os tokens CSS oficiais do Design System v2.0 (variáveis Daylight + Watercolor)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-34", "title": "**Tarefa 4.1:** Estilização responsiva completa com flexbox/grid, sombras difusas hiper-realistas e tipografia `Quicksand` + `Nunito` + `Caveat` + `Playfair Display`", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-35", "title": "**Tarefa 4.2:** Implementação dos cartões interativos (Laboratório do Algodão Doce, Abas das 3 Camadas com \"Abordagem da Carol\", Comparador Térmico de Fluidez)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-36", "title": "**Tarefa 4.3:** Implementação do Mini-Laboratório Somático (Guia interativo passo a passo do Teste de Torção na Cadeira)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-37", "title": "**Tarefa 4.4:** Ritual do Suspiro Guiado com animação de respiração consciente no Hero", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-38", "title": "**Tarefa 4.5:** Otimização para tablets e celulares (modo ao lado do tapete de Yoga, alvos de toque >= 48px, zero overflow horizontal até 320px)", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-43", "title": "**Tarefa 5.1:** Bateria de testes de integridade local com Playwright ([`tests/test_carol_portal.py`](../tests/test_carol_portal.py)) passando 100%", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-44", "title": "**Tarefa 5.2:** Captura de screenshots responsivos (Desktop 1440, Tablet 768, Mobile 390) em `assets/screenshots/`", "column": "done", "source": "plan.md", "priority": "normal"}, {"id": "PLAN-45", "title": "**Tarefa 5.3:** Auditoria `project_doctor` 100% em conformidade", "column": "done", "source": "plan.md", "priority": "normal"}]};
+const STORAGE_KEY = "kit_kanban_state_" + ((EMBEDDED_KANBAN && EMBEDDED_KANBAN.project) || "Projeto");
+let data = EMBEDDED_KANBAN || JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"project":"Projeto","cards":[]}');
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); render(); }
+function render() {
+  document.getElementById("projTitle").textContent = "Gestor Kanban — " + (data.project || "Projeto");
+  const doneCount = data.cards.filter(c => c.column === "done").length;
+  document.getElementById("progressText").textContent = `Etapa ${doneCount} de ${data.cards.length} concluída`;
+  const b = document.getElementById("board"); b.innerHTML = "";
+  COLS.forEach(col => {
+    const el = document.createElement("section"); el.className = "col";
+    const list = data.cards.filter(c => c.column === col.id);
+    el.innerHTML = `<h2><span>${col.name}</span><span>${list.length}</span></h2>`;
+    if (list.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "padding:14px;border:1px dashed rgba(15,23,42,0.16);border-radius:10px;color:#475569;font-size:0.85rem;";
+      empty.textContent = data.cards.length === 0 && col.id === "todo"
+        ? "Nenhuma tarefa carregada. Clique em '+ Nova Tarefa' ou 'Importar kanban.json'."
+        : "Nenhuma tarefa nesta coluna.";
+      el.appendChild(empty);
+    }
+    list.forEach(c => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="card-title">${c.title}</div>
+        <div class="card-meta"><span>${c.id} · ${c.source || "manual"}</span>
+        <select aria-label="Coluna" onchange="moveCard('${c.id}', this.value)">
+          ${COLS.map(x => `<option value="${x.id}" ${x.id===c.column?"selected":""}>${x.name}</option>`).join("")}
+        </select></div>`;
+      el.appendChild(card);
+    });
+    b.appendChild(el);
+  });
+}
+function moveCard(id, col) { const c = data.cards.find(x => x.id === id); if (c) { c.column = col; save(); } }
+function addCard() {
+  const t = prompt("Título da nova tarefa:"); if (!t) return;
+  data.cards.push({ id: "TASK-" + (data.cards.length + 1), title: t, column: "todo", source: "manual" });
+  save();
+}
+async function exportJson() {
+  const txt = JSON.stringify(data, null, 2) + "\n";
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "kanban.json",
+        types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(txt);
+      await writable.close();
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+  const blob = new Blob([txt], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kanban.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importJson() { document.getElementById("fileInput").click(); }
+function handleImport(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { data = JSON.parse(r.result); save(); } catch { alert("JSON inválido"); } };
+  r.readAsText(f);
+}
+function copyBrief() {
+  const pending = data.cards.filter(c => c.column !== "done").map(c => `- [${c.column}] ${c.id}: ${c.title}`).join("\n");
+  navigator.clipboard?.writeText(`Atualizar projeto ${data.project} conforme Kanban:\n${pending}`);
+  alert("Resumo das tarefas pendentes copiado para colar no chat do Antigravity!");
+}
+render();
+</script>
+</body>
+</html>
